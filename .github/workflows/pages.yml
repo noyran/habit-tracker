@@ -1,0 +1,55 @@
+# Публикует папку web/ на GitHub Pages при каждом пуше в main (бесплатно для публичного репозитория).
+# Перед публикацией прогоняет тесты логики данных.
+name: Сайт на GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "tests/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Тесты (UTC, Москва, Лос-Анджелес)
+        run: |
+          node --test tests/
+          TEST_TZ=Europe/Moscow node --test tests/
+          TEST_TZ=America/Los_Angeles node --test tests/
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      # Версия офлайн-кеша = номер коммита: браузеры сами увидят обновление и скачают новую версию целиком.
+      - name: Версия офлайн-кеша
+        run: |
+          sed -i "s/^const VERSION = .*/const VERSION = \"${GITHUB_SHA::8}\";/" web/sw.js
+          grep -n "^const VERSION" web/sw.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v5

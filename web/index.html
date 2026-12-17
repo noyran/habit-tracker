@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Трекер привычек</title>
+<meta name="description" content="Трекер привычек: отметки по дням, серии, статистика, синхронизация между устройствами.">
+<meta name="theme-color" content="#f5f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131419" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Привычки">
+<link rel="stylesheet" href="css/style.css">
+<script src="config.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Трекер привычек</h1>
+      <div class="sub" id="todayLabel"></div>
+    </div>
+    <button class="sync-btn" id="syncBtn" data-action="open-account" type="button">
+      <span class="sync-dot"></span><span id="syncText">Локально</span>
+    </button>
+  </header>
+
+  <section class="xp-card" aria-label="Уровень">
+    <div class="xp-toast" id="xpToast">Новый уровень! 🎉</div>
+    <div class="xp-ring-wrap" id="xpRingWrap">
+      <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">
+        <circle class="track" cx="37" cy="37" r="32"></circle>
+        <circle class="fill" id="xpRingFill" cx="37" cy="37" r="32"></circle>
+      </svg>
+      <div class="xp-level-num"><span class="n" id="xpLevelNum">1</span><span class="t">ур.</span></div>
+    </div>
+    <div class="xp-info">
+      <div class="title" id="xpTitle">0 XP</div>
+      <div class="sub2" id="xpSub">До уровня 2: 100 XP</div>
+    </div>
+  </section>
+
+  <div class="stat-row">
+    <div class="stat-tile"><div class="v" id="statStreak">0</div><div class="l">текущая серия, дн.</div></div>
+    <div class="stat-tile"><div class="v" id="statRate">—</div><div class="l">выполнено за 30 дней</div></div>
+    <div class="stat-tile"><div class="v" id="statTotal">0</div><div class="l">выполнений всего</div></div>
+  </div>
+
+  <section class="card" aria-labelledby="todayTitle">
+    <div class="sec-head">
+      <h2 id="todayTitle">Сегодня</h2>
+      <span class="muted" id="todayProgress"></span>
+    </div>
+    <div id="todayList" class="today-list"></div>
+    <button class="add-btn" data-action="new-habit" type="button">+ Новая привычка</button>
+  </section>
+
+  <section class="card" aria-labelledby="weekTitle">
+    <div class="sec-head">
+      <h2 id="weekTitle">Неделя</h2>
+      <div class="week-nav">
+        <button type="button" data-action="week-prev" aria-label="Предыдущая неделя">‹</button>
+        <button type="button" data-action="week-today" id="weekLabel" class="week-label" title="К текущей неделе"></button>
+        <button type="button" data-action="week-next" aria-label="Следующая неделя">›</button>
+      </div>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div id="weekGrid" class="week-grid"></div>
+    <div class="legend">
+      <span><i class="lg st-done">✓</i>выполнено</span>
+      <span><i class="lg st-missed">✕</i>не выполнено</span>
+      <span><i class="lg st-pending"></i>сегодня</span>
+      <span><i class="lg st-off"></i>не по графику</span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="statsTitle">
+    <div class="sec-head"><h2 id="statsTitle">Статистика</h2><span class="muted" id="barsLabel"></span></div>
+    <div class="bars" id="weekBars"></div>
+    <div id="habitStats" class="habit-stats"></div>
+  </section>
+
+  <section class="card" aria-labelledby="histTitle">
+    <div class="sec-head"><h2 id="histTitle">История</h2><span class="muted">16 недель</span></div>
+    <div class="heatmap-wrap"><div class="heatmap" id="heatmap"></div></div>
+    <div class="heat-legend">меньше
+      <i class="heat-cell l0"></i><i class="heat-cell l1"></i><i class="heat-cell l2"></i><i class="heat-cell l3"></i>
+    больше</div>
+  </section>
+
+  <footer class="foot">
+    <button type="button" class="link-btn" data-action="open-account">Аккаунт, синхронизация, экспорт</button>
+  </footer>
+</div>
+
+<dialog id="habitDialog" class="sheet">
+  <form id="habitForm" method="dialog" novalidate>
+    <h3 id="habitDialogTitle">Новая привычка</h3>
+    <label class="field">Название
+      <input name="name" required maxlength="80" placeholder="Например: отжимания" autocomplete="off">
+    </label>
+    <label class="field">Заметка
+      <input name="note" maxlength="120" placeholder="Например: 20 раз" autocomplete="off">
+    </label>
+    <div class="field">Тип
+      <div class="seg">
+        <label><input type="radio" name="type" value="check" checked><span>✓ Да / нет</span></label>
+        <label><input type="radio" name="type" value="counter"><span>🔢 Счётчик</span></label>
+      </div>
+    </div>
+    <label class="field" id="targetField">Сколько раз в день
+      <input name="target" type="number" min="1" max="99" value="3" inputmode="numeric">
+    </label>
+    <div class="field">Дни
+      <div class="days-pick" id="daysPick"></div>
+    </div>
+    <div class="row2">
+      <label class="field">Категория
+        <input name="category" list="catlist" maxlength="40" placeholder="Необязательно" autocomplete="off">
+      </label>
+      <label class="field">Напоминание
+        <input name="reminderTime" type="time">
+      </label>
+    </div>
+    <label class="field">Описание
+      <textarea name="description" rows="3" maxlength="2000" placeholder="Как выполнять, зачем, заметки…"></textarea>
+    </label>
+    <p class="form-error" id="habitError" role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="danger-btn" id="deleteHabitBtn">Удалить</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost-btn" data-action="close-dialog">Отмена</button>
+      <button type="submit" class="primary-btn">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="catlist">
+  <option value="Спорт"><option value="Здоровье"><option value="Продуктивность"><option value="Обучение"><option value="Другое">
+</datalist>
+
+<dialog id="accountDialog" class="sheet">
+  <div class="sheet-body">
+    <h3>Аккаунт и данные</h3>
+    <div id="accountSync"></div>
+    <hr>
+    <h4>Напоминания</h4>
+    <p class="muted small">Браузер показывает уведомления, только пока сайт открыт. Время задаётся в настройках привычки.</p>
+    <button type="button" class="ghost-btn" id="remindBtn">Включить напоминания</button>
+    <hr>
+    <h4>Перенос данных</h4>
+    <p class="muted small">Импорт понимает и этот формат, и экспорт из старого трекера-артефакта. Привычки добавляются к текущим, ничего не удаляется.</p>
+    <div class="btn-row">
+      <button type="button" class="ghost-btn" id="exportBtn">Скачать резервную копию</button>
+      <label class="ghost-btn file-btn">Импорт из файла<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+    </div>
+    <button type="button" class="link-btn" id="backupBtn" hidden>Скачать копию данных до входа в аккаунт</button>
+    <details class="paste">
+      <summary>Вставить JSON вручную</summary>
+      <textarea id="importText" rows="4" placeholder='{"habits":[…],"checks":{…}}'></textarea>
+      <button type="button" class="ghost-btn" id="importTextBtn">Импортировать</button>
+    </details>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button type="button" class="primary-btn" data-action="close-dialog">Готово</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="linkDialog" class="sheet" aria-labelledby="linkTitle">
+  <div class="sheet-body">
+    <h3 id="linkTitle">В облаке уже есть привычки</h3>
+    <p class="small" id="linkText"></p>
+    <button type="button" class="primary-btn" data-link="merge">Объединить</button>
+    <p class="muted small">Привычки с одинаковым названием и типом склеятся в одну, отметки объединятся. Остальные добавятся. Копия данных устройства сохранится в «Аккаунт и данные». Рекомендуется.</p>
+    <button type="button" class="ghost-btn" data-link="server">Взять только из облака</button>
+    <p class="muted small">Привычки этого устройства заменятся облачными. Перед этим их копия сохранится: её можно скачать в «Аккаунт и данные».</p>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button type="button" class="link-btn" data-link="later">Решить позже</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

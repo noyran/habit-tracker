@@ -1,0 +1,107 @@
+# Облачная сборка iOS-приложения в Codemagic (macOS M2). Документация: https://docs.codemagic.io/yaml/yaml-getting-started/
+#
+# Бесплатно на личном аккаунте Codemagic: 500 минут macOS M2 в месяц (одна сборка ≈ 5–10 минут).
+#
+#  ios-unsigned  — РАБОТАЕТ БЕСПЛАТНО. Проверяет, что проект компилируется, и выдаёт .ipa БЕЗ ПОДПИСИ.
+#                  Такой файл нельзя просто установить на iPhone: iOS запускает только подписанные приложения.
+#  ios-testflight — ШАБЛОН на будущее. Нужен платный Apple Developer Program (99 $/год).
+#                  Подписывает приложение и отправляет в TestFlight, откуда оно ставится на iPhone.
+#                  Не запускай, пока не выполнишь шаги из README (раздел «Установка на iPhone»).
+
+workflows:
+  ios-unsigned:
+    name: iOS — сборка без подписи (бесплатно)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    when:
+      changeset:
+        includes:
+          - "ios/"
+          - "codemagic.yaml"
+    scripts:
+      - name: Установить XcodeGen
+        script: brew install xcodegen
+      - name: Сгенерировать Xcode-проект
+        working_directory: ios/HabitTracker
+        script: xcodegen generate
+      - name: Собрать без подписи
+        working_directory: ios/HabitTracker
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project HabitTracker.xcodeproj \
+            -scheme HabitTracker \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Проверить, что виджет встроен в приложение
+        working_directory: ios/HabitTracker
+        script: |
+          set -euo pipefail
+          APP=build/Build/Products/Release-iphoneos/HabitTracker.app
+          ls -la "$APP/PlugIns"
+          test -d "$APP/PlugIns/HabitWidget.appex"
+          plutil -p "$APP/PlugIns/HabitWidget.appex/Info.plist" | grep widgetkit-extension
+      - name: Упаковать в .ipa (без подписи)
+        working_directory: ios/HabitTracker
+        script: |
+          set -euo pipefail
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/HabitTracker.app Payload/
+          zip -qry HabitTracker-unsigned.ipa Payload
+    artifacts:
+      - ios/HabitTracker/HabitTracker-unsigned.ipa
+
+  ios-testflight:
+    name: iOS — подпись и TestFlight (нужен Apple Developer Program)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    # Имя ключа App Store Connect API, который ты добавишь в Codemagic:
+    # Team settings → Team integrations → Developer Portal → Manage keys.
+    integrations:
+      app_store_connect: HabitTrackerKey
+    environment:
+      xcode: latest
+      groups:
+        - ios_signing          # группа переменных в Codemagic с CERTIFICATE_PRIVATE_KEY (см. README)
+      vars:
+        BUNDLE_ID: io.github.habittracker.app   # = BUNDLE_ID_PREFIX из ios/HabitTracker/project.yml + ".app"
+    scripts:
+      - name: Установить XcodeGen и сгенерировать проект
+        working_directory: ios/HabitTracker
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Сертификат и профили (приложение + виджет)
+        script: |
+          set -euo pipefail
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          app-store-connect fetch-signing-files "$BUNDLE_ID.widget" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/HabitTracker/HabitTracker.xcodeproj
+      - name: Собрать подписанный .ipa
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa \
+            --project ios/HabitTracker/HabitTracker.xcodeproj \
+            --scheme HabitTracker \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

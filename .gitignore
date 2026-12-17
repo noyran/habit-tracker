@@ -1,0 +1,17 @@
+# iOS: проект генерируется XcodeGen, сборка — в облаке
+ios/HabitTracker/*.xcodeproj/
+ios/HabitTracker/build/
+ios/HabitTracker/Payload/
+*.ipa
+xcuserdata/
+DerivedData/
+.DS_Store
+
+# локальные настройки инструментов
+.claude/
+node_modules/
+__pycache__/
+
+# рабочие заметки ассистентов — только на этом компьютере (владелец не хочет публиковать)
+AI_TEAM/
+CLAUDE.md
