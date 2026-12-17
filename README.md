@@ -25,7 +25,7 @@ python -m http.server 8765 --directory web
 Затем открой http://localhost:8765. Тесты:
 
 ```powershell
-node --test tests/
+node --test "tests/*.test.mjs"
 ```
 
 ## 2. Выложить сайт на GitHub Pages (бесплатно)

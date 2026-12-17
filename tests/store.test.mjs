@@ -1,6 +1,6 @@
 // Тесты логики данных (статусы, серии, миграция, слияние с сервером).
-// Запуск:  node --test tests/
-// В другом часовом поясе:  TEST_TZ=Europe/Moscow node --test tests/
+// Запуск:  node --test "tests/*.test.mjs"
+// В другом часовом поясе:  TEST_TZ=Europe/Moscow node --test "tests/*.test.mjs"
 // (на Windows Node не читает TZ из окружения, поэтому задаём его изнутри процесса)
 import { test } from "node:test";
 import assert from "node:assert/strict";

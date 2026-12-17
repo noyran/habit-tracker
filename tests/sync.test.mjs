@@ -1,5 +1,5 @@
 // Тесты синхронизации (web/js/sync.js) с поддельным Supabase в памяти — без сети и без настоящего проекта.
-// Запуск вместе с остальными:  node --test tests/
+// Запуск вместе с остальными:  node --test "tests/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
