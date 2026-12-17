@@ -38,7 +38,9 @@ create index if not exists checks_user_day_idx on public.checks (user_id, day);
 
 -- ---------- updated_at выставляет сервер ----------
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql
+set search_path = ''  -- фиксированный путь поиска (рекомендация проверки безопасности Supabase)
+as $$
 begin
   new.updated_at := now();
   return new;

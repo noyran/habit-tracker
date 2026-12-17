@@ -7,6 +7,6 @@
 // из supabase/schema.sql (каждый видит только свои строки).
 // НИКОГДА не вставляй сюда service_role / secret key.
 window.HABIT_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://thzmfpxuelfgjkemlirh.supabase.co",
+  supabaseAnonKey: "sb_publishable_T-Tcd9s99ccKH2I64AiK7A_TnTjE757",
 };
